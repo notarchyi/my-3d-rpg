@@ -1,222 +1,281 @@
 import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
 
-(function () {
-  const WEAPON_CATALOG = {
-    Knight: [
-      { id: 'iron_greatsword', name: 'Iron Greatsword', dmgMult: 1.0, range: 4.2, color: 0xd1d5db, glow: 0x000000, desc: 'Balanced steel greatsword.' },
-      { id: 'golden_halberd', name: 'Erdtree Halberd', dmgMult: 1.35, range: 5.2, color: 0xf59e0b, glow: 0xb45309, desc: 'Long-reach golden polearm imbued with holy light.' },
-      { id: 'cinder_colossal', name: 'Blasphemous Blade', dmgMult: 1.7, range: 5.0, color: 0x991b1b, glow: 0xff4500, desc: 'Molten greatsword forged in Tristalya.' }
-    ],
-    Mage: [
-      { id: 'glintstone_staff', name: 'Glintstone Staff', dmgMult: 1.0, range: 26, color: 0x3b82f6, glow: 0x60a5fa, desc: 'Standard academy catalyst.' },
-      { id: 'lusat_staff', name: 'Carian Royal Scepter', dmgMult: 1.4, range: 32, color: 0x8b5cf6, glow: 0xc084fc, desc: 'Crystalline twin-orb staff boosting sorcery.' },
-      { id: 'lunar_blade', name: 'Dark Moon Greatsword', dmgMult: 1.75, range: 28, color: 0x38bdf8, glow: 0x7dd3fc, desc: 'Frost-imbued ethereal blade of Astraluna.' }
-    ],
-    Ranger: [
-      { id: 'hunter_bow', name: 'Horned Longbow', dmgMult: 1.0, range: 28, color: 0x10b981, glow: 0x000000, desc: 'Reliable curved hunting bow.' },
-      { id: 'serpent_bow', name: 'Serpent Greatbow', dmgMult: 1.4, range: 35, color: 0x84cc16, glow: 0x4d7c0f, desc: 'Venom-carved bow with piercing arrows.' },
-      { id: 'star_bow', name: 'Lion Greatbow', dmgMult: 1.75, range: 38, color: 0xfbbf24, glow: 0xf59e0b, desc: 'Heavy radahn-forged bow firing golden lances.' }
-    ]
-  };
+const ARMORY = {
+  Knight: [
+    { id: 'iron_greatsword', name: 'Iron Greatsword', mult: 1.0, icon: '⚔️', desc: 'Balanced forged steel greatsword' },
+    { id: 'erdtree_halberd', name: 'Erdtree Halberd', mult: 1.35, icon: '🔱', desc: 'Golden crescent polearm blessed by the Erdtree' },
+    { id: 'blasphemous_blade', name: 'Blasphemous Blade', mult: 1.7, icon: '🔥', desc: 'Serrated magma greatsword wreathed in ember runes' }
+  ],
+  Mage: [
+    { id: 'glintstone_staff', name: 'Glintstone Staff', mult: 1.0, icon: '🔮', desc: 'Academy catalyst tipped with raw glintstone' },
+    { id: 'carian_scepter', name: 'Carian Royal Scepter', mult: 1.4, icon: '🌌', desc: 'Twin golden gyroscopic rings orbiting an astral orb' },
+    { id: 'dark_moon_blade', name: 'Dark Moon Greatsword', mult: 1.75, icon: '❄️', desc: 'Frost-infused crystal blade of the full moon' }
+  ],
+  Ranger: [
+    { id: 'horned_longbow', name: 'Horned Longbow', mult: 1.0, icon: '🏹', desc: 'Reinforced forest war-bow with emerald fletching' },
+    { id: 'serpent_bow', name: 'Serpent Greatbow', mult: 1.4, icon: '🐍', desc: 'Venom-carved recurve bow firing toxic bolts' },
+    { id: 'lion_greatbow', name: 'Lion Greatbow', mult: 1.75, icon: '🦁', desc: 'Colossal golden greatbow firing starlight lances' }
+  ]
+};
 
-  function buildWeaponMesh(weaponId) {
-    const g = new THREE.Group();
-    g.name = 'CustomWeaponModel';
+function createWeaponModel(id) {
+  const g = new THREE.Group();
+  g.name = 'CustomArmoryWeapon';
 
-    const metal = (hex, em = 0x000000, rough = 0.25, met = 0.85) =>
-      new THREE.MeshStandardMaterial({ color: hex, emissive: em, emissiveIntensity: em ? 0.65 : 0, roughness: rough, metalness: met });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.2 });
+  const darkIron = new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.8, roughness: 0.35 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.2, emissive: 0x78350f, emissiveIntensity: 0.4 });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
 
-    if (weaponId === 'iron_greatsword') {
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.45, 8), metal(0x451a03, 0, 0.8, 0.1));
-      const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), metal(0x9ca3af));
-      pommel.position.y = -0.25;
-      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.12), metal(0x9ca3af));
-      guard.position.y = 0.24;
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.85, 0.04), metal(0xe5e7eb));
-      blade.position.y = 1.18;
-      const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.45, 0.05), metal(0x6b7280));
-      fuller.position.y = 1.1;
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.28, 4), metal(0xe5e7eb));
-      tip.rotation.y = Math.PI / 4;
-      tip.scale.set(1, 1, 0.25);
-      tip.position.y = 2.24;
-      g.add(grip, pommel, guard, blade, fuller, tip);
-    } else if (weaponId === 'golden_halberd') {
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 2.5, 8), metal(0x78350f, 0, 0.7, 0.2));
-      shaft.position.y = 1.0;
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.22, 8), metal(0xf59e0b, 0xb45309));
-      collar.position.y = 2.05;
-      const axeBlade = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.04, 16, 1, false, 0, Math.PI * 0.85), metal(0xfbbf24, 0xd97706));
-      axeBlade.rotation.z = Math.PI / 2;
-      axeBlade.position.set(0.16, 2.15, 0);
-      const backSpike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.35, 4), metal(0xf59e0b, 0xb45309));
-      backSpike.rotation.z = Math.PI / 2;
-      backSpike.position.set(-0.2, 2.15, 0);
-      const topSpear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.55, 4), metal(0xfde68a, 0xf59e0b));
-      topSpear.position.y = 2.55;
-      g.add(shaft, collar, axeBlade, backSpike, topSpear);
-    } else if (weaponId === 'cinder_colossal') {
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.5, 8), metal(0x1c1917, 0, 0.9, 0.1));
-      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.16), metal(0x7f1d1d, 0xdc2626));
-      guard.position.y = 0.26;
-      const core = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.1, 0.05), metal(0x450a0a, 0xff4500));
-      core.position.y = 1.32;
-      for (let i = 0; i < 6; i++) {
-        const toothL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 4), metal(0xf97316, 0xff4500));
-        toothL.rotation.z = Math.PI / 3;
-        toothL.position.set(-0.15, 0.55 + i * 0.3, 0);
-        const toothR = toothL.clone();
-        toothR.rotation.z = -Math.PI / 3;
-        toothR.position.x = 0.15;
-        g.add(toothL, toothR);
-      }
-      g.add(grip, guard, core);
-    } else if (weaponId === 'glintstone_staff') {
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 2.1, 8), metal(0x1e293b, 0, 0.6, 0.4));
-      rod.position.y = 0.85;
-      const crown = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 8, 16), metal(0x94a3b8));
-      crown.position.y = 1.98;
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), metal(0x3b82f6, 0x60a5fa, 0.1, 0.2));
-      gem.position.y = 1.98;
-      g.add(rod, crown, gem);
-    } else if (weaponId === 'lusat_staff') {
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 2.25, 8), metal(0x312e81, 0x4338ca));
-      rod.position.y = 0.9;
-      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 20), metal(0xfbbf24, 0xd97706));
-      ring1.position.y = 2.08;
-      const ring2 = ring1.clone();
-      ring2.rotation.y = Math.PI / 2;
-      const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 1), metal(0xa855f7, 0xd8b4fe, 0.1, 0.1));
-      orb.position.y = 2.08;
-      g.add(rod, ring1, ring2, orb);
-    } else if (weaponId === 'lunar_blade') {
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8), metal(0x1e3a8a));
-      const guard = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 8, 16, Math.PI), metal(0x93c5fd, 0x38bdf8));
-      guard.rotation.z = Math.PI;
-      guard.position.y = 0.35;
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.95, 0.04), metal(0x38bdf8, 0x7dd3fc, 0.15, 0.3));
-      blade.position.y = 1.25;
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.3, 4), metal(0xbae6fd, 0x7dd3fc));
-      tip.rotation.y = Math.PI / 4;
-      tip.scale.set(1, 1, 0.25);
-      tip.position.y = 2.36;
-      g.add(grip, guard, blade, tip);
-    } else if (weaponId === 'hunter_bow' || weaponId === 'serpent_bow' || weaponId === 'star_bow') {
-      const isSerpent = weaponId === 'serpent_bow';
-      const isStar = weaponId === 'star_bow';
-      const bowColor = isStar ? 0xf59e0b : isSerpent ? 0x4d7c0f : 0x78350f;
-      const bowGlow = isStar ? 0xfbbf24 : isSerpent ? 0x84cc16 : 0x000000;
-      const radius = isStar ? 0.95 : 0.78;
-      const arc = new THREE.Mesh(new THREE.TorusGeometry(radius, isStar ? 0.045 : 0.032, 8, 24, Math.PI * 1.15), metal(bowColor, bowGlow, 0.4, 0.5));
-      arc.rotation.z = -Math.PI * 0.575;
-      arc.position.y = 0.6;
-      const string = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, radius * 1.85, 6), metal(0xf8fafc, 0x94a3b8));
-      string.position.set(-radius * 0.28, 0.6, 0);
-      const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.1, 6), metal(0xd6d3d1));
-      arrow.rotation.z = Math.PI / 2;
-      arrow.position.set(0.25, 0.6, 0);
-      const arrowHead = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 4), metal(isStar ? 0xfde047 : 0x34d399, isStar ? 0xf59e0b : 0x10b981));
-      arrowHead.rotation.z = -Math.PI / 2;
-      arrowHead.position.set(0.84, 0.6, 0);
-      g.add(arc, string, arrow, arrowHead);
+  if (id === 'iron_greatsword') {
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.55, 10), leather);
+    grip.position.y = 0.22;
+    const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), gold);
+    pommel.position.y = -0.06;
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.11, 0.16), gold);
+    guard.position.y = 0.52;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.85, 0.05), steel);
+    blade.position.y = 1.48;
+    const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.5, 0.065), darkIron);
+    fuller.position.y = 1.38;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.36, 4), steel);
+    tip.rotation.y = Math.PI / 4;
+    tip.position.y = 2.58;
+    g.add(grip, pommel, guard, blade, fuller, tip);
+  } else if (id === 'erdtree_halberd') {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 2.75, 10), leather);
+    shaft.position.y = 1.15;
+    const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.28, 10), gold);
+    ferrule.position.y = 2.25;
+    const spear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.55, 4), gold);
+    spear.position.y = 2.75;
+    const axeBlade = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 16, 1, false, 0, Math.PI), gold);
+    axeBlade.rotation.z = Math.PI / 2;
+    axeBlade.position.set(0.18, 2.25, 0);
+    const backSpike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 4), gold);
+    backSpike.rotation.z = Math.PI / 2;
+    backSpike.position.set(-0.22, 2.25, 0);
+    g.add(shaft, ferrule, spear, axeBlade, backSpike);
+  } else if (id === 'blasphemous_blade') {
+    const magma = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.4, roughness: 0.3 });
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.58, 10), darkIron);
+    grip.position.y = 0.22;
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.15, 0.2), darkIron);
+    guard.position.y = 0.54;
+    const core = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.05, 0.06), magma);
+    core.position.y = 1.6;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.4, 4), magma);
+    tip.rotation.y = Math.PI / 4;
+    tip.position.y = 2.8;
+    g.add(grip, guard, core, tip);
+    for (let i = 0; i < 6; i++) {
+      const toothL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 4), gold);
+      toothL.rotation.z = Math.PI / 3;
+      toothL.position.set(-0.16, 0.78 + i * 0.3, 0);
+      const toothR = toothL.clone();
+      toothR.rotation.z = -Math.PI / 3;
+      toothR.position.x = 0.16;
+      g.add(toothL, toothR);
     }
-
-    return g;
+  } else if (id === 'glintstone_staff') {
+    const glint = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.6 });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.4, 10), leather);
+    shaft.position.y = 1.05;
+    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.035, 8, 16), gold);
+    crown.position.y = 2.38;
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), glint);
+    crystal.scale.set(0.85, 1.5, 0.85);
+    crystal.position.y = 2.42;
+    g.add(shaft, crown, crystal);
+  } else if (id === 'carian_scepter') {
+    const astral = new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 1.7 });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.45, 10), darkIron);
+    shaft.position.y = 1.08;
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.03, 8, 20), gold);
+    ring1.position.y = 2.45;
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 20), gold);
+    ring2.rotation.y = Math.PI / 2;
+    ring2.position.y = 2.45;
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), astral);
+    orb.position.y = 2.45;
+    g.add(shaft, ring1, ring2, orb);
+  } else if (id === 'dark_moon_blade') {
+    const frost = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 1.3, metalness: 0.4, roughness: 0.15 });
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.55, 10), darkIron);
+    grip.position.y = 0.22;
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 8, 16, Math.PI), silverOrGold(0xbae6fd));
+    guard.rotation.z = Math.PI;
+    guard.position.y = 0.62;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.0, 0.055), frost);
+    blade.position.y = 1.58;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.4, 4), frost);
+    tip.rotation.y = Math.PI / 4;
+    tip.position.y = 2.76;
+    g.add(grip, guard, blade, tip);
+  } else if (id === 'horned_longbow' || id === 'serpent_bow' || id === 'lion_greatbow') {
+    const bowColor = id === 'serpent_bow' ? 0x10b981 : id === 'lion_greatbow' ? 0xf59e0b : 0x78350f;
+    const arrowColor = id === 'serpent_bow' ? 0x4ade80 : id === 'lion_greatbow' ? 0xfde047 : 0x38bdf8;
+    const bowMat = new THREE.MeshStandardMaterial({ color: bowColor, metalness: id === 'lion_greatbow' ? 0.8 : 0.2, roughness: 0.4 });
+    const arrowMat = new THREE.MeshStandardMaterial({ color: arrowColor, emissive: arrowColor, emissiveIntensity: 1.2 });
+    const radius = id === 'lion_greatbow' ? 1.15 : 0.92;
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.055, 8, 22, Math.PI * 1.15), bowMat);
+    arc.rotation.z = -Math.PI * 0.575;
+    arc.position.set(-0.2, 1.1, 0);
+    const string = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, radius * 1.9, 6), steel);
+    string.position.set(-0.2, 1.1, 0);
+    const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.55, 8), arrowMat);
+    arrow.rotation.x = Math.PI / 2;
+    arrow.position.set(0.05, 1.1, 0.35);
+    const arrowhead = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 4), arrowMat);
+    arrowhead.rotation.x = Math.PI / 2;
+    arrowhead.position.set(0.05, 1.1, 1.18);
+    g.add(arc, string, arrow, arrowhead);
   }
+  return g;
+}
 
-  window.RPG = window.RPG || {};
-  window.RPG.weapons = {
-    catalog: WEAPON_CATALOG,
-    equipped: { Knight: 'iron_greatsword', Mage: 'glintstone_staff', Ranger: 'hunter_bow' },
-    buildMesh: buildWeaponMesh
-  };
+function silverOrGold(hex) {
+  return new THREE.MeshStandardMaterial({ color: hex, metalness: 0.8, roughness: 0.2, emissive: hex, emissiveIntensity: 0.5 });
+}
 
-  function injectArmoryUI() {
-    if (document.getElementById('rpg-armory-bar')) return;
+let activeIdx = 0;
+let currentEquippedId = null;
+let uiBuilt = false;
 
-    const bar = document.createElement('div');
-    bar.id = 'rpg-armory-bar';
-    bar.style.cssText = 'position:fixed;bottom:52px;left:18px;z-index:10002;display:none;flex-direction:column;gap:6px;background:rgba(10,14,22,0.88);border:1px solid #b48a3e;border-radius:8px;padding:10px 12px;font-family:Cinzel,Georgia,serif;color:#f3e7c9;min-width:230px;box-shadow:0 8px 24px rgba(0,0,0,0.65);';
-    document.body.appendChild(bar);
+function getPlayerClass() {
+  return (window.RPG && window.RPG.player && window.RPG.player.cls) || 'Knight';
+}
 
-    function renderBar() {
-      const cls = (window.RPG && window.RPG.player && window.RPG.player.cls) || 'Knight';
-      const list = WEAPON_CATALOG[cls] || WEAPON_CATALOG.Knight;
-      const activeId = window.RPG.weapons.equipped[cls];
+function buildArmoryHUD() {
+  if (uiBuilt || document.getElementById('armory-bar')) return;
+  uiBuilt = true;
 
-      bar.innerHTML = '<div style="font-size:11px;letter-spacing:1.5px;color:#eab308;text-transform:uppercase;border-bottom:1px solid rgba(180,138,62,0.35);padding-bottom:4px;margin-bottom:2px;">Armory [1-3] • ' + cls + '</div>' +
-        list.map((w, idx) => {
-          const isEq = w.id === activeId;
-          return '<button data-wid="' + w.id + '" style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:5px;border:1px solid ' + (isEq ? '#f59e0b' : '#2d3748') + ';background:' + (isEq ? 'rgba(245,158,11,0.18)' : 'rgba(17,24,39,0.8)') + ';color:' + (isEq ? '#fde68a' : '#cbd5e1') + ';cursor:pointer;font-size:12px;text-align:left;">' +
-            '<span><strong>[' + (idx + 1) + ']</strong> ' + w.name + '</span>' +
-            '<span style="font-size:10px;color:#f59e0b;">' + w.dmgMult.toFixed(1) + 'x</span>' +
-          '</button>';
-        }).join('');
+  const bar = document.createElement('div');
+  bar.id = 'armory-bar';
+  bar.style.cssText = 'position:fixed;bottom:52px;left:18px;z-index:9999;display:flex;gap:8px;align-items:center;pointer-events:auto;font-family:Cinzel,Georgia,serif;';
+  document.body.appendChild(bar);
+  refreshArmoryHUD();
+}
 
-      bar.querySelectorAll('button[data-wid]').forEach(btn => {
-        btn.onclick = () => equipWeapon(btn.dataset.wid);
-      });
+function refreshArmoryHUD() {
+  const bar = document.getElementById('armory-bar');
+  if (!bar) return;
+  const cls = getPlayerClass();
+  const list = ARMORY[cls] || ARMORY.Knight;
+  if (activeIdx >= list.length) activeIdx = 0;
+
+  bar.innerHTML = '';
+  list.forEach((w, idx) => {
+    const selected = idx === activeIdx;
+    const slot = document.createElement('button');
+    slot.style.cssText = `
+      background:${selected ? 'rgba(28,22,12,0.95)' : 'rgba(12,15,20,0.85)'};
+      border:2px solid ${selected ? '#f59e0b' : '#334155'};
+      color:${selected ? '#fde68a' : '#94a3b8'};
+      padding:8px 12px;border-radius:8px;cursor:pointer;text-align:left;
+      box-shadow:${selected ? '0 0 14px rgba(245,158,11,0.45)' : 'none'};
+      transition:all 0.15s ease;min-width:130px;
+    `;
+    slot.innerHTML = `
+      <div style="font-size:11px;opacity:0.75;">[${idx + 1}] ${w.icon} ${w.mult}x DMG</div>
+      <div style="font-size:13px;font-weight:700;margin-top:2px;">${w.name}</div>
+    `;
+    slot.onclick = () => equipSlot(idx);
+    bar.appendChild(slot);
+  });
+}
+
+function findPlayerRoot(scene) {
+  if (!scene) return null;
+  if (window.RPG && window.RPG.playerMesh) return window.RPG.playerMesh;
+  let found = null;
+  scene.traverse(obj => {
+    if (found) return;
+    if (obj.userData && (obj.userData.isPlayer || obj.userData.role === 'player')) {
+      found = obj;
     }
+  });
+  return found;
+}
 
-    function equipWeapon(weaponId) {
-      const cls = (window.RPG && window.RPG.player && window.RPG.player.cls) || 'Knight';
-      window.RPG.weapons.equipped[cls] = weaponId;
-      const spec = (WEAPON_CATALOG[cls] || []).find(w => w.id === weaponId);
-      if (spec && window.RPG.player) {
-        window.RPG.player.weapon = spec;
-      }
-      renderBar();
-      attachWeaponToScenePlayer(true);
-    }
+function attachWeaponToPlayer(weaponId) {
+  const scene = window.RPG && window.RPG.scene;
+  const playerRoot = findPlayerRoot(scene);
+  if (!playerRoot) return false;
 
-    window.addEventListener('keydown', (e) => {
-      if (['1', '2', '3'].includes(e.key) && bar.style.display === 'flex') {
-        const cls = (window.RPG && window.RPG.player && window.RPG.player.cls) || 'Knight';
-        const item = (WEAPON_CATALOG[cls] || [])[parseInt(e.key, 10) - 1];
-        if (item) equipWeapon(item.id);
-      }
-    });
-
-    function attachWeaponToScenePlayer(forceRebuild) {
-      const mount = document.getElementById('game-mount');
-      const inWorld = mount && mount.style.display !== 'none' && mount.children.length > 0;
-      bar.style.display = inWorld ? 'flex' : 'none';
-      if (!inWorld) return;
-
-      const cls = (window.RPG && window.RPG.player && window.RPG.player.cls) || 'Knight';
-      const weaponId = window.RPG.weapons.equipped[cls];
-
-      // Find player mesh in any active Three.js scene exposed on window.RPG
-      const scene = window.RPG.scene || (window.RPG.world && window.RPG.world.scene);
-      if (!scene) return;
-
-      scene.traverse((obj) => {
-        if (obj.userData && (obj.userData.isPlayer || obj.userData.role === 'localPlayer')) {
-          const existing = obj.getObjectByName('CustomWeaponModel');
-          if (existing && !forceRebuild && existing.userData.weaponId === weaponId) return;
-
-          // Hide simple placeholder weapon stick if present
-          obj.children.forEach(c => {
-            if (c.name === 'weapon' || c.userData.isWeapon) c.visible = false;
-          });
-          if (existing) obj.remove(existing);
-
-          const mesh = buildWeaponMesh(weaponId);
-          mesh.userData.weaponId = weaponId;
-          mesh.position.set(0.55, 1.05, 0.25);
-          mesh.rotation.set(0.25, 0, -0.15);
-          obj.add(mesh);
+  // Hide or strip old single-stick weapons from world.js
+  const toRemove = [];
+  playerRoot.traverse(child => {
+    if (child.name === 'CustomArmoryWeapon') {
+      toRemove.push(child);
+    } else if (child.isMesh && child !== playerRoot) {
+      // Detect the thin vertical stick/blade mesh from world.js (tall & skinny box/cylinder offset to the right)
+      const g = child.geometry;
+      if (g && g.parameters) {
+        const w = g.parameters.width || g.parameters.radiusTop * 2 || 0;
+        const h = g.parameters.height || 0;
+        if (h > 0.9 && w > 0 && w < 0.25 && child.position.x > 0.2) {
+          child.visible = false;
         }
-      });
+      }
     }
+  });
+  toRemove.forEach(c => c.parent && c.parent.remove(c));
 
-    renderBar();
-    setInterval(() => attachWeaponToScenePlayer(false), 600);
+  const weaponModel = createWeaponModel(weaponId);
+  weaponModel.position.set(0.62, 0.72, 0.18);
+  weaponModel.rotation.x = 0.25;
+  playerRoot.add(weaponModel);
+
+  if (window.RPG && window.RPG.player) {
+    const cls = getPlayerClass();
+    const list = ARMORY[cls] || ARMORY.Knight;
+    const item = list.find(i => i.id === weaponId) || list[0];
+    window.RPG.player.weaponMultiplier = item.mult;
+    window.RPG.player.weaponName = item.name;
+  }
+  currentEquippedId = weaponId;
+  return true;
+}
+
+function equipSlot(idx) {
+  const cls = getPlayerClass();
+  const list = ARMORY[cls] || ARMORY.Knight;
+  activeIdx = idx % list.length;
+  const chosen = list[activeIdx];
+  refreshArmoryHUD();
+  attachWeaponToPlayer(chosen.id);
+}
+
+window.addEventListener('keydown', e => {
+  if (['1', '2', '3'].includes(e.key)) {
+    const worldMounted = document.getElementById('hud-panel') || document.getElementById('armory-bar');
+    if (worldMounted) equipSlot(parseInt(e.key, 10) - 1);
+  }
+});
+
+// Active watcher that mounts the Armory bar & attaches the 3D weapon as soon as the 3D world spawns
+setInterval(() => {
+  const scene = window.RPG && window.RPG.scene;
+  const playerRoot = findPlayerRoot(scene);
+  if (!playerRoot) {
+    const bar = document.getElementById('armory-bar');
+    if (bar) bar.style.display = 'none';
+    currentEquippedId = null;
+    return;
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', injectArmoryUI);
-  } else {
-    injectArmoryUI();
+  buildArmoryHUD();
+  const bar = document.getElementById('armory-bar');
+  if (bar) bar.style.display = 'flex';
+
+  const cls = getPlayerClass();
+  const list = ARMORY[cls] || ARMORY.Knight;
+  const targetWeapon = list[activeIdx] || list[0];
+
+  const hasWeapon = playerRoot.getObjectByName('CustomArmoryWeapon');
+  if (!hasWeapon || currentEquippedId !== targetWeapon.id) {
+    refreshArmoryHUD();
+    attachWeaponToPlayer(targetWeapon.id);
   }
-})();
+}, 400);
