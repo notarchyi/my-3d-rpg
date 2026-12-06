@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realm of Embers — 3D Co-op RPG</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <div id="menu-screen" class="screen-layer">
+    <header class="top-bar">
+      <div class="title-block">
+        <h1>MAIN MENU</h1>
+        <span class="sub-tag">REALM OF EMBERS • CO-OP EDITION</span>
+      </div>
+      <div class="hero-pill" id="open-hero-btn" title="Customize Hero & Class">
+        <span class="hero-dot" id="hero-dot"></span>
+        <span id="hud-hero-label">Adventurer • Knight</span>
+      </div>
+    </header>
+
+    <main class="bento-grid">
+      <!-- Tile 1: Continue Game -->
+      <section class="tile tile-large" id="tile-continue" data-hint="Continue your adventure in the 3D realm">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <canvas id="hero-canvas"></canvas>
+        <div class="tile-gradient"></div>
+        <div class="tile-label">CONTINUE GAME</div>
+      </section>
+
+      <!-- Tile 2: Multiplayer -->
+      <section class="tile" id="tile-multiplayer" data-hint="Host or join a co-op session with friends">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="tile-art art-party">
+          <div class="silhouette s1"></div>
+          <div class="silhouette s2"></div>
+          <div class="silhouette s3"></div>
+        </div>
+        <div class="tile-gradient"></div>
+        <div class="tile-label">MULTIPLAYER</div>
+      </section>
+
+      <!-- Tile 3: Event -->
+      <section class="tile" id="tile-event" data-hint="Limited-time Ember Eclipse boss raid">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="tile-art art-event">
+          <div class="pagoda"></div>
+        </div>
+        <div class="tile-gradient"></div>
+        <div class="tile-label">EVENT</div>
+      </section>
+
+      <!-- Tile 4: Battle Pass -->
+      <section class="tile" id="tile-pass" data-hint="Unlock seasonal armor skins and emotes">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="tile-art art-pass">
+          <div class="crest-emblem">⚔️🛡️⚔️</div>
+        </div>
+        <div class="tile-gradient"></div>
+        <div class="tile-label">BATTLE PASS</div>
+      </section>
+
+      <!-- Tile 5: DLC -->
+      <section class="tile" id="tile-dlc" data-hint="New expansion: Explore the Sunken Caverns">
+        <div class="notif-badge">!</div>
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="tile-art art-dlc">
+          <div class="ruin-arch"></div>
+        </div>
+        <div class="tile-gradient"></div>
+        <div class="tile-label">SUNKEN REALM DLC</div>
+      </section>
+    </main>
+
+    <div class="hint-bar" id="hint-bar">Continue your adventure</div>
+
+    <footer class="bottom-bar">
+      <div class="footer-left">
+        <span class="key-badge">CLICK</span> SELECT &nbsp;&nbsp;
+        <span class="key-badge" id="footer-hero-btn" style="cursor:pointer;">HERO &amp; CLASS</span>
+      </div>
+      <div class="footer-right" id="version-display">REALM OF EMBERS • v0.3</div>
+    </footer>
+  </div>
+
+  <!-- Hero Customizer Modal -->
+  <div class="modal-backdrop hidden" id="hero-modal">
+    <div class="modal-box">
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <h2>HERO &amp; CLASS</h2>
+      <label for="player-name-input">HERO NAME</label>
+      <input type="text" id="player-name-input" maxlength="16" value="Adventurer" />
+      <label>SELECT CLASS</label>
+      <div class="class-row" id="class-row">
+        <button type="button" class="class-btn active" data-class="Knight" data-color="#d4af37" data-hex="0xd4af37">⚔️ Knight</button>
+        <button type="button" class="class-btn" data-class="Mage" data-color="#38bdf8" data-hex="0x38bdf8">🔮 Mage</button>
+        <button type="button" class="class-btn" data-class="Ranger" data-color="#34d399" data-hex="0x34d399">🏹 Ranger</button>
+      </div>
+      <button type="button" class="gold-btn" id="save-hero-btn">CONFIRM</button>
+    </div>
+  </div>
+
+  <!-- Multiplayer Modal -->
+  <div class="modal-backdrop hidden" id="mp-modal">
+    <div class="modal-box">
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <h2>CO-OP MULTIPLAYER</h2>
+      <p class="modal-sub" id="mp-status">Host a room or enter your friend's code</p>
+
+      <div id="mp-setup">
+        <button type="button" class="gold-btn" id="create-room-btn">CREATE CO-OP ROOM</button>
+        <div class="divider">OR JOIN FRIEND</div>
+        <div class="join-group">
+          <input type="text" id="join-code-input" placeholder="EMBER-XXXX" maxlength="12" />
+          <button type="button" class="dark-btn" id="join-room-btn">JOIN</button>
+        </div>
+      </div>
+
+      <div id="mp-lobby" class="hidden">
+        <div class="code-display" id="room-code-box" title="Click to copy">EMBER-0000</div>
+        <div class="roster-box" id="party-roster"></div>
+        <button type="button" class="gold-btn" id="launch-world-btn">LAUNCH 3D WORLD</button>
+      </div>
+
+      <button type="button" class="dark-btn full-w" id="close-mp-btn">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Dynamic Plugin Slot: Future 3D World & HUD mount here -->
+  <div id="game-mount"></div>
+
+  <!-- Master Plugin Loader (Never edit index.html again!) -->
+  <script type="module" src="plugins.js"></script>
+</body>
+</html>
