@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realm of Embers — Main Menu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #061523;
+      color: #f4efe6;
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+    }
+
+    /* Live 3D Background Canvas */
+    #bg-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+    }
+
+    /* Teal/Navy Atmospheric Vignette + Subtle Runic Ring */
+    .vignette {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(12, 54, 78, 0.25) 0%, rgba(4, 15, 26, 0.88) 100%);
+    }
+
+    .arcane-ring {
+      position: fixed;
+      top: 50%; left: 50%;
+      width: 560px; height: 560px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, 0.14);
+      box-shadow: inset 0 0 60px rgba(14, 165, 233, 0.08), 0 0 60px rgba(14, 165, 233, 0.08);
+      z-index: 2;
+      pointer-events: none;
+      animation: spinSlow 60s linear infinite;
+    }
+    .arcane-ring::before {
+      content: '';
+      position: absolute; inset: 28px;
+      border-radius: 50%;
+      border: 1px dashed rgba(212, 175, 55, 0.18);
+    }
+    .arcane-ring::after {
+      content: '';
+      position: absolute; inset: 70px;
+      border-radius: 50%;
+      border: 1px solid rgba(56, 189, 248, 0.12);
+    }
+    @keyframes spinSlow {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    /* Main Screen Layout */
+    #screen-container {
+      position: relative; z-index: 3;
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 36px 56px 26px;
+    }
+
+    /* Top Header */
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .menu-title {
+      font-family: 'Cinzel', serif;
+      font-size: 2.3rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #f5f2eb;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+    }
+    .player-pill {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(7, 25, 42, 0.75);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .player-pill:hover {
+      border-color: #f3d06b;
+      background: rgba(13, 42, 68, 0.9);
+    }
+    .player-pill span {
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+      color: #f3d06b;
+    }
+
+    /* Center Bento Tile Grid (Matches Reference Layout) */
+    .bento-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+      padding: 12px 0;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 20px;
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 470px;
+    }
+
+    /* Ornate Gold-Framed Fantasy Tile */
+    .tile {
+      position: relative;
+      background: linear-gradient(180deg, rgba(16, 48, 74, 0.65) 0%, rgba(6, 20, 34, 0.92) 100%);
+      border: 2px solid #b88a2e;
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 1px rgba(255, 232, 163, 0.22),
+        inset 0 -55px 60px rgba(3, 12, 22, 0.9);
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 18px;
+    }
+
+    .tile:hover {
+      transform: translateY(-4px) scale(1.012);
+      border-color: #ffe07d;
+      box-shadow:
+        0 20px 40px rgba(0, 0, 0, 0.8),
+        0 0 22px rgba(245, 185, 66, 0.35),
+        inset 0 0 0 1px rgba(255, 240, 185, 0.5),
+        inset 0 -55px 60px rgba(3, 12, 22, 0.85);
+    }
+
+    /* Gold Corner Filigree Accents */
+    .tile::before, .tile::after {
+      content: '';
+      position: absolute;
+      width: 12px; height: 12px;
+      border: 2px solid #ffe07d;
+      pointer-events: none;
+      z-index: 4;
+      transition: all 0.2s ease;
+    }
+    .tile::before { top: 4px; left: 4px; border-right: none; border-bottom: none; }
+    .tile::after { top: 4px; right: 4px; border-left: none; border-bottom: none; }
+
+    .tile-featured {
+      grid-row: 1 / 3;
+      grid-column: 1 / 2;
+      background: radial-gradient(circle at 50% 35%, rgba(28, 92, 118, 0.55) 0%, rgba(6, 20, 34, 0.94) 85%);
+    }
+
+    /* Tile Artwork / 3D Canvas Stage */
+    .tile-art {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    #hero-canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Stylized Fantasy Scene Artworks for Secondary Tiles */
+    .art-multiplayer {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22), transparent 65%),
+        linear-gradient(160deg, #0e324d 0%, #071929 100%);
+    }
+    .art-event {
+      background:
+        radial-gradient(circle at 65% 35%, rgba(244, 63, 94, 0.25), transparent 60%),
+        linear-gradient(160deg, #1b2845 0%, #091322 100%);
+    }
+    .art-pass {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.28), transparent 65%),
+        linear-gradient(160deg, #272236 0%, #0b1320 100%);
+    }
+    .art-dlc {
+      background:
+        radial-gradient(circle at 50% 40%, rgba(234, 88, 12, 0.3), transparent 65%),
+        linear-gradient(160deg, #2d1b18 0%, #0c121c 100%);
+    }
+
+    /* Custom SVG Fantasy Emblems inside Tiles */
+    .tile-svg {
+      width: 68%;
+      height: 68%;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
+      transition: transform 0.3s ease;
+      margin-bottom: 22px;
+    }
+    .tile:hover .tile-svg {
+      transform: scale(1.07);
+    }
+
+    /* Notification Diamond Badge (Like Reference Top-Right on 5th Tile) */
+    .notif-diamond {
+      position: absolute;
+      top: 10px; right: 10px;
+      width: 24px; height: 24px;
+      background: linear-gradient(135deg, #ef4444, #991b1b);
+      border: 2px solid #ffe07d;
+      transform: rotate(45deg);
+      z-index: 5;
+      display: flex; justify-content: center; align-items: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+    }
+    .notif-diamond span {
+      transform: rotate(-45deg);
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    /* Tile Label */
+    .tile-label {
+      position: relative;
+      z-index: 3;
+      font-family: 'Cinzel', serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #f8f5ee;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+    .tile-featured .tile-label {
+      font-size: 1.25rem;
+      letter-spacing: 2.5px;
+    }
+
+    /* Hover Hint Bar & Bottom Footer */
+    .bottom-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .hint-text {
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+      min-height: 22px;
+    }
+    .footer-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      padding-top: 12px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
+      color: #94a3b8;
+    }
+    .footer-left {
+      display: flex; align-items: center; gap: 18px;
+    }
+    .footer-btn {
+      display: flex; align-items: center; gap: 8px;
+      cursor: pointer; color: #cbd5e1; transition: color 0.2s;
+    }
+    .footer-btn:hover { color: #ffe07d; }
+    .key-icon {
+      display: inline-flex; justify-content: center; align-items: center;
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 1.5px solid #cbd5e1; font-family: 'Inter', sans-serif;
+      font-size: 0.7rem; font-weight: 700;
+    }
+
+    /* Modal Overlays (Multiplayer Lobby, Hero Setup, Info) */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 20;
+      background: rgba(3, 12, 22, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex; justify-content: center; align-items: center;
+      padding: 20px;
+    }
+    .hidden { display: none !important; }
+
+    .fantasy-modal {
+      background: linear-gradient(180deg, #0d273d 0%, #071726 100%);
+      border: 2px solid #c99a38;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 232, 163, 0.25);
+      padding: 30px 34px;
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+      position: relative;
+    }
+    .fantasy-modal h2 {
+      font-family: 'Cinzel', serif;
+      font-size: 1.6rem;
+      letter-spacing: 2px;
+      color: #ffe07d;
+      margin-bottom: 6px;
+    }
+    .fantasy-modal p.sub {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      margin-bottom: 22px;
+    }
+
+    .field-label {
+      display: block; text-align: left;
+      font-family: 'Cinzel', serif;
+      font-size: 0.8rem; letter-spacing: 1px;
+      color: #e2e8f0; margin-bottom: 6px;
+    }
+    .fantasy-input {
+      width: 100%;
+      padding: 11px 14px;
+      background: rgba(4, 14, 24, 0.85);
+      border: 1px solid #b88a2e;
+      color: #fff;
+      font-size: 1rem;
+      margin-bottom: 18px;
+      outline: none;
+    }
+    .fantasy-input:focus { border-color: #ffe07d; }
+
+    .class-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;
+    }
+    .class-opt {
+      background: rgba(4, 14, 24, 0.75);
+      border: 1.5px solid #334155;
+      padding: 12px 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .class-opt.active, .class-opt:hover {
+      border-color: #ffe07d;
+      background: rgba(212, 175, 55, 0.14);
+    }
+    .class-opt strong {
+      display: block; font-family: 'Cinzel', serif; font-size: 0.9rem; color: #f8fafc;
+    }
+    .class-opt small { color: #94a3b8; font-size: 0.72rem; }
+
+    .gold-btn {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(180deg, #e5b84b 0%, #b58424 100%);
+      border: 1px solid #ffe89e;
+      color: #09131e;
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: filter 0.15s, transform 0.15s;
+    }
+    .gold-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .dark-btn {
+      width: 100%;
+      padding: 10px;
+      background: rgba(15, 38, 60, 0.8);
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+    .dark-btn:hover { border-color: #ffe07d; color: #ffe07d; }
+
+    .join-box { display: flex; gap: 8px; margin-bottom: 12px; }
+    .join-box input { margin-bottom: 0; text-transform: uppercase; letter-spacing: 2px; }
+    .join-box button { width: auto; padding: 0 20px; margin-bottom: 0; }
+
+    .code-display {
+      display: inline-block;
+      padding: 10px 22px;
+      background: rgba(4, 14, 24, 0.9);
+      border: 1px dashed #ffe07d;
+      font-family: monospace;
+      font-size: 1.4rem;
+      letter-spacing: 4px;
+      color: #ffe07d;
+      margin-bottom: 16px;
+      cursor: pointer;
+    }
+    .party-box {
+      background: rgba(4, 14, 24, 0.75);
+      border: 1px solid #334155;
+      padding: 12px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+    .party-row {
+      display: flex; justify-content: space-between;
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 0.9rem;
+    }
+    .party-row:last-child { border-bottom: none; }
+    .badge-host {
+      font-family: 'Cinzel', serif; font-size: 0.72rem;
+      color: #ffe07d; border: 1px solid #b88a2e; padding: 1px 8px;
+    }
+
+    @media (max-width: 860px) {
+      #screen-container { padding: 20px; }
+      .bento-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto;
+        max-height: none;
+        overflow-y: auto;
+      }
+      .tile-featured { grid-column: 1 / 3; grid-row: auto; min-height: 220px; }
+      .tile { min-height: 150px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Atmospheric 3D Dust & Light Background -->
+  <canvas id="bg-canvas"></canvas>
+  <div class="vignette"></div>
+  <div class="arcane-ring"></div>
+
+  <!-- Main Interface -->
+  <div id="screen-container">
+    <!-- Top Header -->
+    <div class="top-bar">
+      <div class="menu-title">MAIN MENU</div>
+      <div class="player-pill" id="open-hero-btn" title="Customize Hero">
+        <span>⚔️ <strong id="hud-hero-name">ADVENTURER</strong> • <span id="hud-hero-class">KNIGHT</span></span>
+      </div>
+    </div>
+
+    <!-- Center 5-Tile Bento Grid -->
+    <div class="bento-wrapper">
+      <div class="bento-grid">
+
+        <!-- Tile 1: Large Left Hero Tile (CONTINUE GAME) -->
+        <div class="tile tile-featured" data-hint="Continue your adventure in the 3D world" id="tile-continue">
+          <div class="tile-art">
+            <canvas id="hero-canvas"></canvas>
+          </div>
+          <div class="tile-label">CONTINUE GAME</div>
+        </div>
+
+        <!-- Tile 2: Top Middle (MULTIPLAYER) -->
+        <div class="tile art-multiplayer" data-hint="Host a co-op room or join friends with a room code" id="tile-multiplayer">
+          <div class="tile-art">
+            <svg class="tile-svg" viewBox="0 0 200 140" fill="none">
+              <!-- Three Stylized Adventurer Silhouettes -->
+              <circle cx="62" cy="54" r="16" fill="#38bdf8" fill-opacity="0.35" stroke="#ffe07d" stroke-width="2"/>
+              <path d="M36 108C36 88 48 76 62 76C76 76 88 88 88 108" fill="#0f2942" stroke="#ffe07d" stroke-width="2"/>
+              <circle cx="138" cy="54" r="16" fill="#38bdf8" fill-opacity="0.35" stroke="#ffe07d" stroke-width="2"/>
+              <path d="M112 108C112 88 124 76 138 76C152 76 164 88 164 108" fill="#0f2942" stroke="#ffe07d" stroke-width="2"/>
+              <circle cx="100" cy="44" r="20" fill="#f59e0b" fill-opacity="0.35" stroke="#ffe07d" stroke-width="2.5"/>
+              <path d="M68 112C68 88 82 72 100 72C118 72 132 88 132 112" fill="#163b5c" stroke="#ffe07d" stroke-width="2.5"/>
+              <path d="M90 26L100 14L110 26" stroke="#ffe07d" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="tile-label">MULTIPLAYER</div>
+        </div>
+
+        <!-- Tile 3: Top Right (EVENT) -->
+        <div class="tile art-event" data-hint="Limited-time Crimson Shrine co-op raid event" id="tile-event">
+          <div class="tile-art">
+            <svg class="tile-svg" viewBox="0 0 200 140" fill="none">
+              <!-- Fantasy Pagoda / Shrine -->
+              <path d="M40 52C65 44 135 44 160 52L145 62H55L40 52Z" fill="#991b1b" stroke="#ffe07d" stroke-width="2"/>
+              <path d="M55 76C75 70 125 70 145 76L134 84H66L55 76Z" fill="#7f1d1d" stroke="#ffe07d" stroke-width="2"/>
+              <rect x="74" y="84" width="52" height="28" fill="#1e293b" stroke="#ffe07d" stroke-width="2"/>
+              <circle cx="100" cy="98" r="7" fill="#fbbf24"/>
+              <path d="M100 28L104 42H96L100 28Z" fill="#ffe07d"/>
+            </svg>
+          </div>
+          <div class="tile-label">EVENT</div>
+        </div>
+
+        <!-- Tile 4: Bottom Middle (BATTLE PASS) -->
+        <div class="tile art-pass" data-hint="Unlock seasonal armor sets, weapon skins, and emotes" id="tile-pass">
+          <div class="tile-art">
+            <svg class="tile-svg" viewBox="0 0 200 140" fill="none">
+              <!-- Winged Crest & Crossed Swords -->
+              <path d="M72 32L128 96M128 32L72 96" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+              <path d="M76 74C52 70 36 54 32 38C48 44 62 52 76 62" fill="#e2e8f0" fill-opacity="0.85" stroke="#ffe07d" stroke-width="1.5"/>
+              <path d="M124 74C148 70 164 54 168 38C152 44 138 52 124 62" fill="#e2e8f0" fill-opacity="0.85" stroke="#ffe07d" stroke-width="1.5"/>
+              <polygon points="100,40 122,56 116,86 100,98 84,86 78,56" fill="#d97706" stroke="#ffe07d" stroke-width="2.5"/>
+              <circle cx="100" cy="68" r="10" fill="#fef08a"/>
+            </svg>
+          </div>
+          <div class="tile-label">BATTLE PASS</div>
+        </div>
+
+        <!-- Tile 5: Bottom Right (EXPANSION / DLC with Red Diamond Badge) -->
+        <div class="tile art-dlc" data-hint="New Questline: Explore the Sunken Sanctum expansion" id="tile-dlc">
+          <div class="notif-diamond"><span>!</span></div>
+          <div class="tile-art">
+            <svg class="tile-svg" viewBox="0 0 200 140" fill="none">
+              <!-- Dungeon Portal & Braziers -->
+              <path d="M70 112V66C70 48 130 48 130 66V112" fill="#090d16" stroke="#ffe07d" stroke-width="2.5"/>
+              <ellipse cx="100" cy="84" rx="18" ry="22" fill="#f97316" fill-opacity="0.35"/>
+              <path d="M48 86H62L58 112H52L48 86Z" fill="#78350f" stroke="#ffe07d" stroke-width="1.5"/>
+              <circle cx="55" cy="78" r="6" fill="#fb923c"/>
+              <path d="M138 86H152L148 112H142L138 86Z" fill="#78350f" stroke="#ffe07d" stroke-width="1.5"/>
+              <circle cx="145" cy="78" r="6" fill="#fb923c"/>
+            </svg>
+          </div>
+          <div class="tile-label">SUNKEN REALM DLC</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottom Description & Footer -->
+    <div class="bottom-area">
+      <div class="hint-text" id="hint-text">Continue your adventure</div>
+      <div class="footer-bar">
+        <div class="footer-left">
+          <div class="footer-btn" id="footer-hero-btn">
+            <span class="key-icon">C</span>
+            <span>HERO &amp; CLASS</span>
+          </div>
+          <div class="footer-btn" id="footer-controls-btn">
+            <span class="key-icon">?</span>
+            <span>CONTROLS</span>
+          </div>
+        </div>
+        <div>REALM OF EMBERS • v0.2</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: HERO CUSTOMIZATION -->
+  <div class="modal-backdrop hidden" id="hero-modal">
+    <div class="fantasy-modal">
+      <h2>HERO SETUP</h2>
+      <p class="sub">Choose your name and combat class</p>
+
+      <label class="field-label">HERO NAME</label>
+      <input type="text" class="fantasy-input" id="hero-name-input" value="Adventurer" maxlength="16" />
+
+      <label class="field-label">COMBAT CLASS</label>
+      <div class="class-row">
+        <div class="class-opt active" data-class="Knight" data-color="0xf59e0b">
+          <strong>⚔️ KNIGHT</strong>
+          <small>Vanguard • High HP</small>
+        </div>
+        <div class="class-opt" data-class="Mage" data-color="0x38bdf8">
+          <strong>🔮 MAGE</strong>
+          <small>Arcane • Ranged</small>
+        </div>
+        <div class="class-opt" data-class="Ranger" data-color="0x10b981">
+          <strong>🏹 RANGER</strong>
+          <small>Swift • High Crit</small>
+        </div>
+      </div>
+
+      <button class="gold-btn" id="save-hero-btn">CONFIRM HERO</button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: MULTIPLAYER CO-OP LOBBY -->
+  <div class="modal-backdrop hidden" id="mp-modal">
+    <div class="fantasy-modal">
+      <h2>CO-OP MULTIPLAYER</h2>
+      <p class="sub">Play together with friends using a Room Code</p>
+
+      <div id="mp-setup-view">
+        <button class="gold-btn" id="create-room-btn">CREATE CO-OP ROOM</button>
+        <div class="join-box">
+          <input type="text" class="fantasy-input" id="join-code-input" placeholder="ENTER CODE" maxlength="6" />
+          <button class="gold-btn" id="join-room-btn">JOIN</button>
+        </div>
+        <button class="dark-btn" id="close-mp-btn">BACK TO MENU</button>
+      </div>
+
+      <div id="mp-lobby-view" class="hidden">
+        <div class="code-display" id="lobby-code-text" title="Click to copy">ABC123</div>
+        <div class="party-box" id="party-list"></div>
+        <button class="gold-btn" id="launch-coop-btn">ENTER 3D WORLD</button>
+        <button class="dark-btn" id="leave-lobby-btn">LEAVE PARTY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js Module -->
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+    // --- 1. BACKGROUND AMBIENT PARTICLES ---
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgRenderer = new THREE.WebGLRenderer({ canvas: bgCanvas, antialias: true, alpha: true });
+    bgRenderer.setSize(window.innerWidth, window.innerHeight);
+    bgRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const bgScene = new THREE.Scene();
+    const bgCamera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+    bgCamera.position.z = 10;
+
+    const dustGeo = new THREE.BufferGeometry();
+    const dustCount = 110;
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount * 3; i++) {
+      dustPos[i] = (Math.random() - 0.5) * 24;
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.08, transparent: true, opacity: 0.65 });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    bgScene.add(dustPoints);
+
+    // --- 2. 3D HERO CHARACTER PREVIEW INSIDE LEFT FEATURED TILE ---
+    const heroCanvas = document.getElementById('hero-canvas');
+    const heroRenderer = new THREE.WebGLRenderer({ canvas: heroCanvas, antialias: true, alpha: true });
+
+    const heroScene = new THREE.Scene();
+    const heroCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 50);
+    heroCamera.position.set(0, 1.4, 4.4);
+    heroCamera.lookAt(0, 1.0, 0);
+
+    heroScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xffe07d, 2.2);
+    keyLight.position.set(2.5, 4, 3);
+    heroScene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x38bdf8, 3, 10);
+    rimLight.position.set(-2.5, 2, -2);
+    heroScene.add(rimLight);
+
+    // Stylized Low-Poly 3D RPG Hero Model
+    const heroGroup = new THREE.Group();
+
+    const armorMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.3 });
+    const tunicMat = new THREE.MeshStandardMaterial({ color: 0x1e4d5c, roughness: 0.7 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6c29f, roughness: 0.6 });
+    const maskMat = new THREE.MeshStandardMaterial({ color: 0xd6b88d, roughness: 0.45 });
+
+    // Torso
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 1.05, 8), tunicMat);
+    torso.position.y = 1.05;
+    heroGroup.add(torso);
+
+    // Shoulder Pauldrons (Class Colored)
+    const leftShoulder = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), armorMat);
+    leftShoulder.position.set(-0.52, 1.42, 0);
+    heroGroup.add(leftShoulder);
+
+    const rightShoulder = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), armorMat);
+    rightShoulder.position.set(0.52, 1.42, 0);
+    heroGroup.add(rightShoulder);
+
+    // Head + Carved Fantasy Mask
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.46), skinMat);
+    head.position.y = 1.88;
+    heroGroup.add(head);
+
+    const mask = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.12), maskMat);
+    mask.position.set(0, 1.88, 0.24);
+    heroGroup.add(mask);
+
+    // Weapon / Relic Floating Beside Hero
+    const weapon = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), armorMat);
+    weapon.position.set(0.85, 1.25, 0.3);
+    heroGroup.add(weapon);
+
+    // Glowing Pedestal Ring
+    const pedestal = new THREE.Mesh(
+      new THREE.RingGeometry(0.75, 0.92, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+    );
+    pedestal.rotation.x = -Math.PI / 2;
+    pedestal.position.y = 0.2;
+    heroGroup.add(pedestal);
+
+    heroScene.add(heroGroup);
+
+    function resizeRenderers() {
+      bgCamera.aspect = window.innerWidth / window.innerHeight;
+      bgCamera.updateProjectionMatrix();
+      bgRenderer.setSize(window.innerWidth, window.innerHeight);
+
+      const rect = heroCanvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        heroCamera.aspect = rect.width / rect.height;
+        heroCamera.updateProjectionMatrix();
+        heroRenderer.setSize(rect.width, rect.height, false);
+      }
+    }
+    window.addEventListener('resize', resizeRenderers);
+    resizeRenderers();
+
+    function animate(t) {
+      requestAnimationFrame(animate);
+      const time = t * 0.001;
+      dustPoints.rotation.y = time * 0.03;
+      heroGroup.rotation.y = Math.sin(time * 0.7) * 0.35;
+      weapon.rotation.y = time * 1.6;
+      weapon.position.y = 1.25 + Math.sin(time * 2.5) * 0.08;
+      bgRenderer.render(bgScene, bgCamera);
+      heroRenderer.render(heroScene, heroCamera);
+    }
+    animate(0);
+
+    // --- 3. UI INTERACTIONS & STATE ---
+    let heroName = 'Adventurer';
+    let heroClass = 'Knight';
+
+    const hintText = document.getElementById('hint-text');
+    document.querySelectorAll('.tile').forEach(tile => {
+      tile.addEventListener('mouseenter', () => {
+        hintText.textContent = tile.dataset.hint;
+      });
+      tile.addEventListener('mouseleave', () => {
+        hintText.textContent = 'Continue your adventure';
+      });
+    });
+
+    // Hero Modal
+    const heroModal = document.getElementById('hero-modal');
+    const openHeroModal = () => heroModal.classList.remove('hidden');
+    document.getElementById('open-hero-btn').addEventListener('click', openHeroModal);
+    document.getElementById('footer-hero-btn').addEventListener('click', openHeroModal);
+
+    document.querySelectorAll('.class-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('.class-opt').forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        heroClass = opt.dataset.class;
+        armorMat.color.setHex(parseInt(opt.dataset.color, 16));
+      });
+    });
+
+    document.getElementById('save-hero-btn').addEventListener('click', () => {
+      const val = document.getElementById('hero-name-input').value.trim();
+      if (val) heroName = val;
+      document.getElementById('hud-hero-name').textContent = heroName.toUpperCase();
+      document.getElementById('hud-hero-class').textContent = heroClass.toUpperCase();
+      heroModal.classList.add('hidden');
+    });
+
+    // Multiplayer Modal
+    const mpModal = document.getElementById('mp-modal');
+    const mpSetupView = document.getElementById('mp-setup-view');
+    const mpLobbyView = document.getElementById('mp-lobby-view');
+    const lobbyCodeText = document.getElementById('lobby-code-text');
+    const partyList = document.getElementById('party-list');
+
+    document.getElementById('tile-multiplayer').addEventListener('click', () => {
+      mpModal.classList.remove('hidden');
+    });
+    document.getElementById('close-mp-btn').addEventListener('click', () => {
+      mpModal.classList.add('hidden');
+    });
+
+    function enterLobby(code, isHost) {
+      lobbyCodeText.textContent = code;
+      mpSetupView.classList.add('hidden');
+      mpLobbyView.classList.remove('hidden');
+      const role = isHost ? 'HOST' : 'READY';
+      partyList.innerHTML =
+        '<div class="party-row"><span><strong>' + heroName + '</strong> (' + heroClass + ')</span><span class="badge-host">' + role + '</span></div>' +
+        '<div class="party-row" style="color:#94a3b8;"><span>Waiting for friends to join...</span></div>';
+    }
+
+    document.getElementById('create-room-btn').addEventListener('click', () => {
+      const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+      enterLobby(code, true);
+    });
+
+    document.getElementById('join-room-btn').addEventListener('click', () => {
+      const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+      if (code.length < 4) return alert('Enter a valid room code!');
+      enterLobby(code, false);
+    });
+
+    lobbyCodeText.addEventListener('click', () => {
+      navigator.clipboard?.writeText(lobbyCodeText.textContent);
+      alert('Room code copied: ' + lobbyCodeText.textContent);
+    });
+
+    document.getElementById('leave-lobby-btn').addEventListener('click', () => {
+      mpLobbyView.classList.add('hidden');
+      mpSetupView.classList.remove('hidden');
+    });
+
+    // Tile Actions
+    document.getElementById('tile-continue').addEventListener('click', () => {
+      alert('Launching 3D World as ' + heroName + ' (' + heroClass + ')!');
+    });
+    document.getElementById('launch-coop-btn').addEventListener('click', () => {
+      alert('Launching Co-op 3D World in Room ' + lobbyCodeText.textContent + '!');
+    });
+    document.getElementById('tile-event').addEventListener('click', () => {
+      alert('Crimson Shrine Raid Event: Defeat the Shrine Guardian with up to 4 players!');
+    });
+    document.getElementById('tile-pass').addEventListener('click', () => {
+      alert('Season 1 Battle Pass: Earn XP in co-op dungeons to unlock new masks and armor colors!');
+    });
+    document.getElementById('tile-dlc').addEventListener('click', () => {
+      alert('Sunken Realm DLC: New underground temple biome unlocked!');
+    });
+    document.getElementById('footer-controls-btn').addEventListener('click', () => {
+      alert('Controls:\n• Click any tile to navigate\n• Click your Hero badge top-right to change Name & Class\n• Click Multiplayer to Host or Join a friend');
+    });
+  </script>
+</body>
+</html>
